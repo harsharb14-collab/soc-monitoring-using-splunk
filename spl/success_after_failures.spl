@@ -1,0 +1,7 @@
+index=soc_lab sourcetype=linux_secure ("Failed password" OR "Accepted password" OR "Accepted publickey")
+| rex "(?:Failed password for (?:invalid user )?|Accepted (?:password|publickey) for )(?<username>\S+) from (?<src_ip>\d{1,3}(?:\.\d{1,3}){3})"
+| eval result=if(match(_raw,"Failed password"),"failure","success")
+| sort 0 src_ip username _time
+| streamstats window=5 count(eval(result="failure")) as recent_failures by src_ip username
+| where result="success" AND recent_failures>0
+| table _time src_ip username result recent_failures _raw
